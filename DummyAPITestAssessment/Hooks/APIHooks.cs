@@ -1,3 +1,4 @@
+using DummyAPITestAssessment.Helper;
 using Microsoft.Playwright;
 using Reqnroll;
 
@@ -32,14 +33,6 @@ namespace DummyAPITestAssessment.Hooks
             _scenarioContext.Set(new APIHelper(requestContext), "APIHelper");
         }
 
-        [BeforeScenario(Order = 1)]
-        public void FirstBeforeScenario()
-        {
-            // Example of ordering the execution of hooks
-            // See https://go.reqnroll.net/doc-hooks#hook-execution-order
-
-            //TODO: implement logic that has to run before executing each scenario
-        }
 
         [AfterScenario]
         public async Task AfterScenario()
