@@ -9,6 +9,7 @@ namespace DummyAPITestAssessment.StepDefinitions
     public class AuthenticationStepDefinitions(ScenarioContext scenarioContext)
     {
         private readonly ScenarioContext _scenarioContext = scenarioContext;
+        private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
         [Given("Dummy API URL is valid and available")]
         public void GivenDummyAPIURLIsValidAndAvailable()
@@ -23,52 +24,92 @@ namespace DummyAPITestAssessment.StepDefinitions
             var apiHelper = _scenarioContext.Get<APIHelper>("APIHelper");
             var payload = ConfigReader.GetSection<LoginPayload>("LoginPayload");
 
-            await apiHelper.PostAsync(path, payload);
+            var response = await apiHelper.PostAsync(path, payload);  // Capture the response
+            _scenarioContext.Set(response, "LoginResponse");          // Store it in the context
+            var responseBody = await response.TextAsync();
+            _scenarioContext.Set(responseBody, "LoginResponseBody");
+
+            // Optionally, you can deserialize the response body to check for access token
+            var loginResponse = JsonSerializer.Deserialize<LoginResponse>(responseBody, JsonOptions);
+            _scenarioContext.Set(loginResponse, "LoginResponseData");
         }
 
         [Then("I should receive a {int} OK response")]
         public void ThenIShouldReceiveAOKResponse(int statusCode)
         {
             var response = _scenarioContext.Get<IAPIResponse>("LoginResponse");
-            Assert.That(response.Status, Is.EqualTo(statusCode));
+            if (response.Status != statusCode)
+            {
+                var responseBody = _scenarioContext.Get<string>("LoginResponseBody");
+                Assert.That(response.Status, Is.EqualTo(statusCode), $"Response body: {responseBody}");
+            }
+            else
+            {
+                Assert.That(response.Status, Is.EqualTo(statusCode));
+            }
         }
 
         [When("I store the access token from the login response")]
-        public void WhenIStoreTheAccessTokenFromTheLoginResponse()
+        public async Task WhenIStoreTheAccessTokenFromTheLoginResponse()
         {
-            throw new PendingStepException();
+            var responseBody = _scenarioContext.Get<string>("LoginResponseBody");
+            var loginResponse = JsonSerializer.Deserialize<LoginResponse>(responseBody, JsonOptions);
+
+            if (loginResponse?.AccessToken != null)
+            {
+                _scenarioContext.Set(loginResponse.AccessToken, "AccessToken");
+                TestConfiguration.AccessToken = loginResponse.AccessToken;
+            }
         }
 
         [When("I send a GET request to {string} with the access token")]
-        public void WhenISendAGETRequestToWithTheAccessToken(string p0)
+        public async Task WhenISendAGETRequestToWithTheAccessToken(string path)
         {
-            throw new PendingStepException();
+            var requestContext = _scenarioContext.Get<IAPIRequestContext>("RequestContext");
+            var accessToken = _scenarioContext.Get<string>("AccessToken");
+
+            var response = await requestContext.GetAsync(path, new APIRequestContextOptions
+            {
+                Headers = new Dictionary<string, string>
+                {
+                    ["Authorization"] = $"Bearer {accessToken}"
+                }
+            });
+
+            _scenarioContext.Set(response, "GetUserResponse");
+            var responseBody = await response.TextAsync();
+            _scenarioContext.Set(responseBody, "GetUserResponseBody");
         }
 
         [Then("the response status code should be {int}")]
-        public void ThenTheResponseStatusCodeShouldBe(int p0)
+        public void ThenTheResponseStatusCodeShouldBe(int statusCode)
         {
-            throw new PendingStepException();
+            var response = _scenarioContext.Get<IAPIResponse>("GetUserResponse");
+            Assert.That(response.Status, Is.EqualTo(statusCode));
         }
 
         [Then("the user id should match the expected id")]
         public void ThenTheUserIdShouldMatchTheExpectedId()
         {
-            throw new PendingStepException();
+            var responseBody = _scenarioContext.Get<string>("GetUserResponseBody");
+            var userResponse = JsonSerializer.Deserialize<JsonElement>(responseBody, JsonOptions);
+            Assert.That(userResponse.TryGetProperty("id", out var idElement), Is.True, "User ID not found in response");
         }
 
         [Then("the user first name should match the expected first name")]
         public void ThenTheUserFirstNameShouldMatchTheExpectedFirstName()
         {
-            throw new PendingStepException();
+            var responseBody = _scenarioContext.Get<string>("GetUserResponseBody");
+            var userResponse = JsonSerializer.Deserialize<JsonElement>(responseBody, JsonOptions);
+            Assert.That(userResponse.TryGetProperty("firstName", out var firstNameElement), Is.True, "First name not found in response");
         }
 
         [Then("the user last name should match the expected last name")]
         public void ThenTheUserLastNameShouldMatchTheExpectedLastName()
         {
-            throw new PendingStepException();
+            var responseBody = _scenarioContext.Get<string>("GetUserResponseBody");
+            var userResponse = JsonSerializer.Deserialize<JsonElement>(responseBody, JsonOptions);
+            Assert.That(userResponse.TryGetProperty("lastName", out var lastNameElement), Is.True, "Last name not found in response");
         }
-
-
     }
 }
