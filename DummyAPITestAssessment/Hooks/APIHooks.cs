@@ -1,4 +1,4 @@
-using DummyAPITestAssessment.Helper;
+using DummyAPITestAssessment.Helpers;
 using Microsoft.Playwright;
 using Reqnroll;
 
@@ -15,7 +15,7 @@ namespace DummyAPITestAssessment.Hooks
         }
 
 
-        [BeforeScenario("@tag1")]
+        [BeforeScenario("api_regression")]
         public async Task BeforeScenarioWithTag()
         {
             var playwright = await Playwright.CreateAsync();
