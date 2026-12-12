@@ -1,8 +1,5 @@
 using DummyAPITestAssessment.Helpers;
-using Microsoft.Playwright;
 using Reqnroll;
-using System.Globalization;
-using System.Reflection.Metadata;
 using System.Text.Json;
 
 namespace DummyAPITestAssessment.StepDefinitions
@@ -37,5 +34,12 @@ namespace DummyAPITestAssessment.StepDefinitions
 
             Console.WriteLine($"Users with {hairColor} hair: {matchingUsers.Count}");
         }
+
+        [When("I send a new user POST {string} to {string}")]
+        public void WhenISendANewUserPOSTTo(string payload, string path)
+        {
+            
+        }
+
     }
 }
