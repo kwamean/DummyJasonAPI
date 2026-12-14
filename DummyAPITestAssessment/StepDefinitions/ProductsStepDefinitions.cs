@@ -44,7 +44,6 @@ namespace DummyAPITestAssessment.StepDefinitions
         [Then("the price of {string} should be {double}")]
         public void ThenThePriceOfShouldBe(string mobilePhone, double phonePrice)
         {
-            
             var responseBody = _scenarioContext.Get<string>("LastResponseBody");
             var json = JsonSerializer.Deserialize<JsonElement>(responseBody, JsonOptions);
 
@@ -57,5 +56,19 @@ namespace DummyAPITestAssessment.StepDefinitions
             Assert.That(actualPrice, Is.GreaterThan(0),
                 $"Price of '{mobilePhone}' should be positive");// This assertion ensures that the price is a positive value
         }
+
+        [Then("the response should have skip {int} and limit {int}")]
+        public void ThenTheResponseShouldHaveSkipAndLimit(int p0, int p1)
+        {
+            throw new PendingStepException();
+        }
+
+        [Then("the product at position {int} should have id {int}, title {string} and price <expected price>")]
+        public void ThenTheProductAtPositionShouldHaveIdTitleAndPriceExpectedPrice(int p0, int p1, string p2)
+        {
+            throw new PendingStepException();
+        }
+
+
     }
 }
