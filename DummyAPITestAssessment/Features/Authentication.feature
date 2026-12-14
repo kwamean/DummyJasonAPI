@@ -1,16 +1,16 @@
 ﻿Feature: Authentication
 
 A short summary of the feature
+Background: 
+Given Dummy API URL is valid and available
 
-@api_regression
+@api_regression @auth
 Scenario: Verify that the user is authenticated and the access token is stored
-	Given Dummy API URL is valid and available
 	When I send a POST request to "/auth/login" with valid credentials
 	Then I should receive a 200 OK response
 
-@api_regression
+@api_regression  @auth
 Scenario: Verify the Id, first name and last name of the current authenticated user
-	Given Dummy API URL is valid and available
 	When I send a POST request to "/auth/login" with valid credentials
 	And I store the access token from the login response
 	When I send a GET request to "/auth/me" with the access token
