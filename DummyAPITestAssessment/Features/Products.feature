@@ -18,3 +18,8 @@ Scenario: Verify user can retrieve the 15th product using pagination
   And the response array "products" should contain 1 items
   And the response should have skip 14 and limit 1
   And the product at position 1 should have id 15, title "<expected title>" and price <expected price>
+
+ Scenario: Update the title of product 121
+  When I send a PUT request to "products/121" with title "Updated Product Title"
+  Then I should receive a 200 OK response
+  And the response should have id 121 and title "Updated Product Title"
