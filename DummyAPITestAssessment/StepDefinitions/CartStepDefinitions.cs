@@ -1,5 +1,6 @@
 using DummyAPITestAssessment.Helpers;
 using DummyAPITestAssessment.ModelData;
+using Microsoft.Playwright;
 using Reqnroll;
 using System.Text.Json;
 
@@ -12,56 +13,43 @@ namespace DummyAPITestAssessment.StepDefinitions
         private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
         [When("I add the products from {string} using {string}")]
-        public async Task WhenIAddTheProductsFromUsing(string payload, string path)
+        public async Task WhenIAddTheProductsFromUsing(string payloadFile, string path)
         {
             var apiHelper = _scenarioContext.Get<APIHelper>("APIHelper");
+            var payloads = LoadPayloads(payloadFile);
 
-            // Resolve the payload file from the test output folder
-            var payloadPath = Path.Combine(AppContext.BaseDirectory, "TestData", payload);
+            var addedProducts = new List<JsonElement>();
+            IAPIResponse? response = null;
+            string? responseBody = null;
 
-            if (!File.Exists(payloadPath))
+            foreach (var payload in payloads)
             {
-                throw new FileNotFoundException($"Payload file not found: {payloadPath}");
+                response = await apiHelper.PostAsync(path, payload);
+                responseBody = await response.TextAsync();
+                addedProducts.Add(JsonSerializer.Deserialize<JsonElement>(responseBody));
             }
 
-            var jsonPayload = await File.ReadAllTextAsync(payloadPath);
-
-            // Optional: validate that the file is well-formed JSON and matches the User shape
-            try
-            {
-                var newProduct = JsonSerializer.Deserialize<Products>(jsonPayload);
-                if (newProduct == null)
-                {
-                    throw new InvalidOperationException($"Payload file '{payload}' is empty or invalid.");
-                }
-            }
-            catch (JsonException ex)
-            {
-                throw new InvalidOperationException($"Payload file '{payload}' contains invalid JSON: {ex.Message}", ex);
-            }
-
-            Console.WriteLine("Posting new product with the following payload:");
-            Console.WriteLine(jsonPayload);
-            Console.WriteLine();
-
-            var response = await apiHelper.PostAsync(path, jsonPayload);
-
-            //Store the response and response body in the scenario context for later assertions
             _scenarioContext.Set(response, "LastResponse");
-            var responseBody = await response.TextAsync();
             _scenarioContext.Set(responseBody, "LastResponseBody");
+            _scenarioContext.Set(addedProducts, "AddedProducts");   // the line the Then steps need
         }
 
-        [Then("{int} products should have been added")]
-        public void ThenProductsShouldHaveBeenAdded(int p0)
+        [Then("a total of {int} products should have been added")]
+        public void ThenATotalOfProductsShouldHaveBeenAdded(int expectedCount)
         {
-            throw new PendingStepException();
+            Assert.That(_scenarioContext.ContainsKey("AddedProducts"),
+       "No added products stored. Use the step 'I add the products from \"<file>\" using \"<path>\"' first.");
+
+            var addedProducts = _scenarioContext.Get<List<JsonElement>>("AddedProducts");
+
+            Assert.That(addedProducts.Count, Is.EqualTo(expectedCount),
+                $"Expected {expectedCount} products to be added but {addedProducts.Count} were added"); ;
         }
+
         [Then("the total discount percentage should match the payload file {string}")]
-        public void ThenTheTotalDiscountPercentageShouldMatchThePayloadFile(string payloadFile)
+        public void ThenTheTotalDiscountPercentageShouldMatchThePayloadFile(string payload)
         {
-            var filePath = Path.Combine(AppContext.BaseDirectory, "TestData", payloadFile);
-            var payloads = JsonSerializer.Deserialize<List<JsonElement>>(File.ReadAllText(filePath));
+            var payloads = LoadPayloads(payload);
             var expectedTotal = payloads.Sum(p => p.GetProperty("discountPercentage").GetDouble());
 
             var added = _scenarioContext.Get<List<JsonElement>>("AddedProducts");
@@ -69,6 +57,23 @@ namespace DummyAPITestAssessment.StepDefinitions
 
             Assert.That(actualTotal, Is.EqualTo(expectedTotal).Within(0.01),
                 $"Total discount percentage expected {expectedTotal} but was {actualTotal}");
+            Console.WriteLine($"Total discount percentage expected {expectedTotal} and was {actualTotal}");
+        }
+        private static List<JsonElement> LoadPayloads(string fileName, string arrayProperty = "products")
+        {
+            var filePath = Path.Combine(AppContext.BaseDirectory, "TestData", fileName);
+            var root = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(filePath));
+
+            if (root.ValueKind == JsonValueKind.Array)
+                return root.EnumerateArray().ToList();
+
+            if (root.ValueKind == JsonValueKind.Object &&
+                root.TryGetProperty(arrayProperty, out var array) &&
+                array.ValueKind == JsonValueKind.Array)
+                return array.EnumerateArray().ToList();
+
+            throw new InvalidOperationException(
+                $"'{fileName}' must be a JSON array or an object with a '{arrayProperty}' array.");
         }
 
         [Then("the response array {string} should contain {int} items")]
