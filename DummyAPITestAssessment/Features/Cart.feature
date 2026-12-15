@@ -7,9 +7,10 @@ Given Dummy API URL is valid and available
 
 @api_regression
 Scenario: Verify user can add five products and validate the total discount percentage
-    When I add five products to a cart "/products/add"
+    When I add the products from "NewProducts.json" using "/products/add"
     Then the response status code should be 201
-    #And the response "products" should contain 5 items   //Todo: Uncomment this line once the API response is fixed to return the correct number of products in the cart
+    #And 5 products should have been added
+    And the total discount percentage should match the payload file "NewProducts.json"
 
 
 @api_regression  
