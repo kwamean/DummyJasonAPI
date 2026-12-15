@@ -1,0 +1,52 @@
+{
+  "products": [
+    {
+      "title": "Hair Cream",
+      "description": "A nourishing hair cream that moisturizes and protects your hair from damage.",
+      "category": "beauty",
+      "price": 9.99,
+      "discountPercentage": 7.17,
+      "rating": 4.94,
+      "stock": 5
+    },
+    {
+      "title": "Face Wash",
+      "description": "A gentle daily face wash for all skin types.",
+      "category": "beauty",
+      "price": 6.5,
+      "discountPercentage": 10.5,
+      "rating": 4.2,
+      "stock": 20
+    },
+    {
+      "title": "Shampoo",
+      "description": "A moisturizing shampoo for soft, shiny hair.",
+      "category": "beauty",
+      "price": 12.0,
+      "discountPercentage": 5.25,
+      "rating": 4.6,
+      "stock": 15
+    },
+    {
+      "title": "Body Lotion",
+      "description": "A light lotion that keeps skin hydrated all day.",
+      "category": "beauty",
+      "price": 8.75,
+      "discountPercentage": 12.0,
+      "rating": 4.4,
+      "stock": 8
+    },
+    {
+      "title": "Lip Balm",
+      "description": "A soothing lip balm with natural oils.",
+      "category": "beauty",
+      "price": 3.49,
+      "discountPercentage": 3.08,
+      "rating": 4.8,
+      "stock": 40
+    }
+  ],
+  "total": 5,
+  "skip": 0,
+  "limit": 5
+}
