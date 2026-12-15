@@ -10,7 +10,7 @@ Scenario: Verify user can add five products and validate the total discount perc
     When I add the products from "NewProducts.json" using "/products/add"
     Then the response status code should be 201
     #And 5 products should have been added
-    And the total discount percentage should match the payload file "ProductPayloads.json"
+    And the total discount percentage should match the payload file "NewProducts.json"
 
 
 @api_regression  
