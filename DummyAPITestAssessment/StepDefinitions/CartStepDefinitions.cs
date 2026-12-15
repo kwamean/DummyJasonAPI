@@ -52,6 +52,25 @@ namespace DummyAPITestAssessment.StepDefinitions
             _scenarioContext.Set(responseBody, "LastResponseBody");
         }
 
+        [Then("{int} products should have been added")]
+        public void ThenProductsShouldHaveBeenAdded(int p0)
+        {
+            throw new PendingStepException();
+        }
+        [Then("the total discount percentage should match the payload file {string}")]
+        public void ThenTheTotalDiscountPercentageShouldMatchThePayloadFile(string payloadFile)
+        {
+            var filePath = Path.Combine(AppContext.BaseDirectory, "TestData", payloadFile);
+            var payloads = JsonSerializer.Deserialize<List<JsonElement>>(File.ReadAllText(filePath));
+            var expectedTotal = payloads.Sum(p => p.GetProperty("discountPercentage").GetDouble());
+
+            var added = _scenarioContext.Get<List<JsonElement>>("AddedProducts");
+            var actualTotal = added.Sum(p => p.GetProperty("discountPercentage").GetDouble());
+
+            Assert.That(actualTotal, Is.EqualTo(expectedTotal).Within(0.01),
+                $"Total discount percentage expected {expectedTotal} but was {actualTotal}");
+        }
+
         [Then("the response array {string} should contain {int} items")]
         public async Task ThenTheResponseArrayShouldContainItems(string arrayPath, int expectedCount)
         {
@@ -74,7 +93,5 @@ namespace DummyAPITestAssessment.StepDefinitions
             var responseBody = await response.TextAsync();
             _scenarioContext.Set(responseBody, "LastResponseBody");
         }
-
-
     }
 }
