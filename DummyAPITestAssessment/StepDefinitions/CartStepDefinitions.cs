@@ -1,5 +1,5 @@
 using DummyAPITestAssessment.Helpers;
-using Microsoft.Playwright;
+using DummyAPITestAssessment.ModelData;
 using Reqnroll;
 using System.Text.Json;
 
@@ -11,43 +11,45 @@ namespace DummyAPITestAssessment.StepDefinitions
         private readonly ScenarioContext _scenarioContext = scenarioContext;
         private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
-        [When("I add five products to a cart {string}")]
-        public async Task WhenIAddFiveProductsToACart(string path)
+        [When("I add the products from {string} using {string}")]
+        public async Task WhenIAddTheProductsFromUsing(string payload, string path)
         {
             var apiHelper = _scenarioContext.Get<APIHelper>("APIHelper");
-    
-            var response = await apiHelper.PostAsync(path, new
-            {
-                userId = 1,
-                products = new[]
-            {
-                new { id = 1, quantity = 1 },
-                new { id = 2, quantity = 1 },
-                new { id = 3, quantity = 1 },
-                new { id = 4, quantity = 1 },
-                new { id = 5, quantity = 1 }
-            }
-            }); 
-                
-               // Capture the response
-            _scenarioContext.Set(response, "LoginResponse");          // Store it in the context
-            var responseBody = await response.TextAsync();
-            _scenarioContext.Set(responseBody, "LoginResponseBody");
-        }
 
-        [Then("the response status should be {int}")]
-        public void ThenTheResponseStatusShouldBe(int statusCode)
-        {
-            var response = _scenarioContext.Get<IAPIResponse>("LoginResponse");
-            if (response.Status != statusCode)
+            // Resolve the payload file from the test output folder
+            var payloadPath = Path.Combine(AppContext.BaseDirectory, "TestData", payload);
+
+            if (!File.Exists(payloadPath))
             {
-                var responseBody = _scenarioContext.Get<string>("LoginResponseBody");
-                Assert.That(response.Status, Is.EqualTo(statusCode), $"Response body: {responseBody}");
+                throw new FileNotFoundException($"Payload file not found: {payloadPath}");
             }
-            else
+
+            var jsonPayload = await File.ReadAllTextAsync(payloadPath);
+
+            // Optional: validate that the file is well-formed JSON and matches the User shape
+            try
             {
-                Assert.That(response.Status, Is.EqualTo(statusCode));
+                var newProduct = JsonSerializer.Deserialize<Products>(jsonPayload);
+                if (newProduct == null)
+                {
+                    throw new InvalidOperationException($"Payload file '{payload}' is empty or invalid.");
+                }
             }
+            catch (JsonException ex)
+            {
+                throw new InvalidOperationException($"Payload file '{payload}' contains invalid JSON: {ex.Message}", ex);
+            }
+
+            Console.WriteLine("Posting new product with the following payload:");
+            Console.WriteLine(jsonPayload);
+            Console.WriteLine();
+
+            var response = await apiHelper.PostAsync(path, jsonPayload);
+
+            //Store the response and response body in the scenario context for later assertions
+            _scenarioContext.Set(response, "LastResponse");
+            var responseBody = await response.TextAsync();
+            _scenarioContext.Set(responseBody, "LastResponseBody");
         }
 
         [Then("the response array {string} should contain {int} items")]
